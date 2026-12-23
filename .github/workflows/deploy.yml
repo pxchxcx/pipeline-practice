@@ -44,3 +44,25 @@ jobs:
       - name: Put the stored package live
         id: live
         uses: actions/deploy-pages@v4
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # allowed to store the image
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the image
+        run: docker build -t "$IMAGE" .
+      - name: Start it
+        run: docker run -d -p 8080:80 "$IMAGE"
+      - name: Visit the page and look for Hello
+        run: curl -s --retry 5 --retry-all-errors --retry-delay 1 http://localhost:8080 | grep "Hello"
+      - name: Store it
+        if: github.ref == 'refs/heads/main' # only after merging
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE"
