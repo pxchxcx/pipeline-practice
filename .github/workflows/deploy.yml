@@ -2,8 +2,11 @@ name: Test and deploy
 
 # When to run: every push to main
 on:
+  pull_request:
+    
   push:
     branches: [main]
+  
 
 permissions:
   contents: read
@@ -19,6 +22,7 @@ jobs:
 
   build:
     needs: test # wait for test, and only run if it passed
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
