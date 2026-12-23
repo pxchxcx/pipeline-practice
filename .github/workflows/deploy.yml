@@ -1,0 +1,42 @@
+name: Test and deploy
+
+# When to run: every push to main
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Three jobs. Each one gets its own temporary computer.
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # download the code
+      - name: The page says Hello
+        run: grep "<h1>Hello</h1>" site/index.html # fails if the text is not found
+
+  build:
+    needs: test # wait for test, and only run if it passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package the site folder and store it
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build # wait for build, and only run if it passed
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # allowed to change the live page
+      id-token: write # proves to Pages that this workflow sent it
+    environment:
+      name: github-pages
+      url: ${{ steps.live.outputs.page_url }} # shows the link in the Actions tab
+    steps:
+      - name: Put the stored package live
+        id: live
+        uses: actions/deploy-pages@v4
